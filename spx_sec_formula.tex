@@ -22,7 +22,7 @@
 \maketitle
 
 \begin{abstract}
-Generic attacks on SPHINCS$^+$ are feasible if a signer reveals a sufficient number of few-time signatures. Finding the exact probability of a successful generic forgery attempt typically requires computing a sum with a number of terms linear in the number of SPHINCS$^+$ signing oracle queries, which may be as high as $2^{64}$. In practice, even approximations of this sum require thousands of terms or more for sufficient accuracy on some parameter sets, and for other parameter sets, it cannot be practically computed at all. In this note we derive an efficient formula for the generic security of any SPHINCS$^+$ parameter set, requiring only $k+1$ terms computed with high precision. We then generalize to acquire a closed-form formula for the generic security of any SPHINCS$^+$ instance whose few-time signature scheme's forgery security can be written as an exponential polynomial. This includes newer well-known FTS schemes such as PORS+FP.
+Generic attacks on SPHINCS$^+$ are feasible if a signer reveals a sufficient number of few-time signatures. Finding the exact probability of a successful generic forgery attempt typically requires computing a sum with a number of terms linear in the number of SPHINCS$^+$ signing oracle queries, which may be as high as $2^{64}$. In practice, even approximations of this sum require thousands of terms or more for sufficient accuracy on some parameter sets, and for other parameter sets, it cannot be practically computed at all. In this note we derive an efficient formula for the generic security of any SPHINCS$^+$ parameter set, requiring only $k+1$ terms computed with high precision. We then generalize to obtain a closed-form formula for the generic security of any SPHINCS$^+$ instance whose few-time signature scheme's forgery probability can be written as an exponential polynomial. This includes newer well-known FTS schemes such as PORS+FP.
 \end{abstract}
 
 {\let\thefootnote\relax \footnotetext{This work is fully human-authored, made possible by a Brink grant.}}
@@ -34,19 +34,19 @@ Generic attacks on SPHINCS$^+$ are feasible if a signer reveals a sufficient num
 
 We begin with a focus on the NIST-standardized \spx instance called SLH-DSA \cite{fips205}, which uses FORS \cite{sphincsplus} as its few-time signature component.
 
-\emph{Interleaved target subset resilience} (ITSR) is the security notion governing \spx forgery security with respect to FORS key overuse. In~\cite[Sec.~5]{sphincsplus}, the authors derive a closed-form formula for ITSR security of \spx assuming the message hashing function is a random keyed function. We briefly review their formula.
+\emph{Interleaved target subset resilience} (ITSR) is the security notion governing \spx forgery security with respect to FORS key overuse. In~\cite[Sec.~5]{sphincsplus}, the authors derive a finite-sum formula for ITSR security of \spx assuming the message hashing function is a random keyed function. We briefly review their formula.
 
 \bigskip
 
 Let $h$ be the height of the \spx hypertree. Let $q_s$ be the number of signing queries. Let $k$ be the number of FORS trees, and $a$ their height.
 
-Bernstein et al. write $\mathrm{DarkSide}_\gamma$ for the probability that after exactly $\gamma$ signatures issued by a FORS key, a forgery attempt hits an exposed leaf in a FORS tree. Expanded, we have
+Bernstein et al. write $\mathrm{DarkSide}_\gamma$ for the probability that after exactly $\gamma$ signatures issued by a FORS key, a single forgery attempt hits an exposed leaf in a FORS tree. Expanded, we have
 
 \begin{equation}
   \mathrm{DarkSide}_\gamma := 1 - \left( 1 - \frac{1}{2^a} \right)^\gamma
 \end{equation}
 
-The overall \spx generic ITSR forgery probability $\sigma$ is then defined as a sum over the forgery probabilities for each possible number of revealed signatures.
+The per-query \spx generic ITSR forgery probability $\sigma$ is then defined as a sum over the forgery probabilities for each possible number of revealed signatures.
 
 \begin{align}
 \label{eq:sigma-naive}
@@ -54,7 +54,7 @@ The overall \spx generic ITSR forgery probability $\sigma$ is then defined as a 
   &= \sum_{\gamma=1}^{q_s} \left( 1 - \left( 1 - \frac{1}{2^a} \right)^\gamma \right)^k \binom{q_s}{\gamma} \left( 1 - \frac{1}{2^h} \right)^{q_s - \gamma} \left( \frac{1}{2^h} \right)^\gamma
 \end{align}
 
-$\lambda = -\log_2 \sigma$ is precisely the ``bit security'' level of \spx against generic FORS forgery attacks.
+$\lambda = -\log_2 \sigma$ is precisely the ``bit security'' level of \spx against a single generic FORS forgery attack.
 
 \section{Motivation}
 
@@ -62,7 +62,7 @@ Computing $\sigma$ precisely requires evaluating the sum (\ref{eq:sigma-naive}) 
 
 Most of the weight in this probability sum sits on the first few terms, so $\sigma$ is typically \emph{approximated} by summing only the heaviest terms until the contributions of additional terms fall below some threshold. This affords sufficient precision for many parameter sets, but does not scale when $q_s \gg 2^h$, and is slow (or sometimes infeasible) to compute when the terms decay more slowly.
 
-\cite[Sec.~5]{smaller_sphincs} gives an approximation of (\ref{eq:sigma-naive}) in terms of a Poisson distribution which can be more efficiently computed per term, but it is still an approximation which deviates from the true $\sigma$ when $q_s \ll 2^h$.
+\cite[Sec.~5]{smaller_sphincs} gives an approximation of (\ref{eq:sigma-naive}) in terms of a Poisson distribution which can be more efficiently computed per term, but it is still an approximation which deviates from the true $\sigma$. Because the true $\sigma$ is itself extremely small, modest distributional error can produce a large relative error in the approximation, particularly when $q_s$ is small relative to $k$.
 
 In the following section, we derive an \emph{exact} closed-form formula for $\sigma$, requiring only $O(k)$ computations.
 
@@ -135,51 +135,65 @@ This gives a closed-form solution for $\sigma$ with only $k+1$ terms.
 }
 \end{equation}
 
-We thus obtain an efficient formula for the exact \spx ITSR bit-security level against generic attacks: $\lambda = - \log_2 \sigma$.
+We thus obtain an efficient formula for the exact \spx ITSR bit-security level against a generic attack: $\lambda = - \log_2 \sigma$.
 
-We note the sum experiences catastrophic cancellation, and so requires numeric precision of at least $\log_2 \left( \frac{\binom{k}{\lfloor k/2 \rfloor}}{\sigma} \right)$ bits.
+The sum experiences catastrophic cancellation, so we need additional working precision to compute it. Let
+
+\begin{equation}
+  A_i := \left(1 - \frac{1 - \left(1 - 2^{-a}\right)^i}{2^h}\right)^{q_s}
+\end{equation}
+
+so that $\sigma = \sum_{i=0}^k \binom{k}{i} (-1)^i A_i$, with $0 \le A_i \le 1$.
+
+By the binomial theorem $\sum_{i=0}^k \binom{k}{i} = \sum_{i=0}^k \binom{k}{i}1^i1^{k-i} = (1+1)^k = 2^k$. Therefore
+
+\begin{equation}
+  \sum_{i=0}^k \binom{k}{i} A_i \le 2^k
+\end{equation}
+
+With $b$ bits of working precision, each $A_i$ factor is a $q_s$-th power of a base with a $2^{-b}$ relative error, and so each term in the sum carries a relative error $q_s 2^{-b}$. The absolute error incurred computing $\sigma$ with (\ref{eq:fors-closed}) is $O(q_s 2^{-b} \sum_{i=0}^k \binom{k}{i} A_i) = O(q_s 2^{k-b})$, up to implementation-dependent constants. Therefore, to compute $\sigma$ with absolute error of at most $2^{-c}$, it suffices to use $b \gtrsim k + c + \log_2 q_s$ bits of precision, plus a small implementation-dependent buffer.
 
 \subsection{Combinatorial Perspective}
 
 We derived (\ref{eq:fors-closed}) mechanically from (\ref{eq:sigma-naive}) via the binomial theorem, but it could well have been formulated from scratch using the \emph{inclusion-exclusion} principle.
 
-We use set notation for probabilities. Let $C_i$ be the event that a fixed target leaf in FORS tree $i$ is revealed by $q_s$ \spx signatures. We seek to compute the probability $\sigma$ that all $k$ FORS trees are \emph{covered} in this way.
+We use set notation for probabilities. Let $C_j$ be the event that a fixed target leaf in FORS tree $j$ is revealed by $q_s$ \spx signatures. We seek to compute the probability $\sigma$ that all $k$ FORS trees are \emph{covered} in this way.
 
 \begin{equation}
-  \sigma = \Pr \left[ \bigcap_{i=1}^{k} C_i \right]
+  \sigma = \Pr \left[ \bigcap_{j=1}^{k} C_j \right]
 \end{equation}
 
-Let $\bar C_i$ denote the complement event of $C_i$, i.e. the event where tree $i$ is \emph{not} covered. $\Pr[\bar C_i] = 1 - \Pr[C_i]$. We may rewrite $\sigma$ using complements, because the probability that a set of events all occur is the probability that none of them fail to occur.
+Let $\bar C_j$ denote the complement event of $C_j$, i.e. the event where tree $j$ is \emph{not} covered. $\Pr[\bar C_j] = 1 - \Pr[C_j]$. We may rewrite $\sigma$ using complements, because the probability that a set of events all occur is the probability that none of them fail to occur.
 
 \begin{equation}
-  \sigma = \Pr \left[ \bigcap_{i=1}^{k} C_i \right] = 1 - \Pr \left[ \bigcup_{i=1}^{k} \bar C_i \right]
+  \sigma = \Pr \left[ \bigcap_{j=1}^{k} C_j \right] = 1 - \Pr \left[ \bigcup_{j=1}^{k} \bar C_j \right]
 \end{equation}
 
 By the inclusion-exclusion principle,
 
 \begin{align}
-  1 - \Pr \left[ \bigcup_{i=1}^k \bar C_i \right]
-    &= 1 - \sum_{i=1}^k \left( (-1)^{i-1} \sum_{\substack{S \subseteq \{1, \ldots, k\} \\ |S|=i}} \overbrace{\Pr \left[ \bigcap_{j \in S} \bar C_j \right]}^{\text{all trees in $S$ missed}} \right) \\
-    &= \sum_{i=0}^k \left( (-1)^{i} \sum_{\substack{S \subseteq \{1, \ldots, k\} \\ |S|=i}} \overbrace{\Pr \left[ \bigcap_{j \in S} \bar C_j \right]}^{\text{all trees in $S$ missed}} \right)
+  1 - \Pr \left[ \bigcup_{j=1}^k \bar C_j \right]
+    &= 1 - \sum_{r=1}^k \left( (-1)^{r-1} \sum_{\substack{S \subseteq \{1, \ldots, k\} \\ |S|=r}} \overbrace{\Pr \left[ \bigcap_{j \in S} \bar C_j \right]}^{\text{all trees in $S$ missed}} \right) \\
+    &= \sum_{r=0}^k \left( (-1)^{r} \sum_{\substack{S \subseteq \{1, \ldots, k\} \\ |S|=r}} \overbrace{\Pr \left[ \bigcap_{j \in S} \bar C_j \right]}^{\text{all trees in $S$ missed}} \right)
 \end{align}
 
-Fix a subset of FORS trees $S \subseteq \{1, \ldots, k\}$ with $|S| = i$ at FORS address $\mathsf{idx}$. Fix a set of target leaf indices $T = \{T_j\}_{j \in S}$ with $T_j < 2^a$: one target index for each tree in $S$.
+Fix a subset of FORS trees $S \subseteq \{1, \ldots, k\}$ with $|S| = r$ at FORS address $\mathsf{idx}$. Fix a set of target leaf indices $T = \{T_j\}_{j \in S}$ with $T_j < 2^a$: one target index for each tree in $S$.
 
-A signing query hits address $\mathsf{idx}$ with probability $\frac{1}{2^h}$. Independently, the query samples $T' = \{T'_j\}_{j \in S}$. At least one leaf target is hit ($T'_j = T_j$) with probability $1 - \left( 1 - \frac{1}{2^a} \right)^i = \mathrm{DarkSide}_i$. Therefore the probability of missing all of the $i$ indices in $T$ at $\mathsf{idx}$ in the same query must be $1 - \frac{\mathrm{DarkSide}_i}{2^h}$. The $q_s$ signing queries are independent, so the probability that all of the FORS targets $T$ are missed on all $q_s$ signing queries is
+A signing query hits address $\mathsf{idx}$ with probability $\frac{1}{2^h}$. Independently, the query samples $T' = \{T'_j\}_{j \in S}$. At least one leaf target is hit ($T'_j = T_j$ for at least one $j \in S$) with probability $1 - \left( 1 - \frac{1}{2^a} \right)^r = \mathrm{DarkSide}_r$. Therefore the probability of missing all of the $r$ indices in $T$ at $\mathsf{idx}$ in the same query must be $1 - \frac{\mathrm{DarkSide}_r}{2^h}$. The $q_s$ signing queries are independent, so the probability that all of the FORS targets $T$ are missed on all $q_s$ signing queries is
 
 \begin{equation}
-  \Pr \left[ \bigcap_{j \in S} \bar C_j \right] = \left( 1 - \frac{\mathrm{DarkSide}_i}{2^h} \right)^{q_s}
+  \Pr \left[ \bigcap_{j \in S} \bar C_j \right] = \left( 1 - \frac{\mathrm{DarkSide}_r}{2^h} \right)^{q_s}
 \end{equation}
 
-This probability depends only on $i = |S|$, and there are $\binom{k}{i}$ such subsets. Therefore,
+This probability depends only on $r = |S|$, and there are $\binom{k}{r}$ such subsets. Therefore,
 
 \begin{align}
-  1 - \Pr \left[ \bigcup_{i=1}^k \bar C_i \right]
-    &= \sum_{i=0}^k (-1)^{i} \binom{k}{i} \left( 1 - \frac{\mathrm{DarkSide}_i}{2^h} \right)^{q_s} \\
+  1 - \Pr \left[ \bigcup_{j=1}^k \bar C_j \right]
+    &= \sum_{r=0}^k (-1)^{r} \binom{k}{r} \left( 1 - \frac{\mathrm{DarkSide}_r}{2^h} \right)^{q_s} \\
     &= \sigma
 \end{align}
 
-This is exactly (\ref{eq:fors-closed}). Our interpretation is that a forgery attempt on a fresh message samples its own $k$ target positions via $\mathbf{H}_\text{msg}$ independently of the signing queries, so the attempt succeeds exactly when all $k$ trees are covered by $q_s$ prior signing queries.
+This is exactly (\ref{eq:fors-closed}). Our interpretation is that a forgery attempt on a fresh message samples its own $k$ target positions via $\mathbf{H}_\text{msg}$ independently of the signing queries, so the attempt succeeds exactly when a leaf from each of the $k$ trees is covered by $q_s$ prior signing queries.
 
 
 \subsection{Implementation}
@@ -190,17 +204,17 @@ We provide a supplemental implementation of the exact formula from (\ref{eq:fors
 
 \medskip
 
-We find that our algorithm's fidelity to the original \cite{sphincsplus} formula is tight across parameter sets, whereas our implementation of the \cite{smaller_sphincs} formula incurs significant errors (as much as 3 bits of security).
+We find that our algorithm's fidelity to the original \cite{sphincsplus} formula is tight across parameter sets, whereas the \cite{smaller_sphincs} formula incurs significant errors (as much as 3 bits of security) for some parameter sets.
 
-We further find that the \cite{sphincsplus} and \cite{smaller_sphincs} formulae experience significant slowdowns, taking several seconds to compute security for some parameter sets and failing to return at all for others. Our algorithm's performance is fast and stable across all tested parameter sets.
+We further find that our implementation of \cite{sphincsplus} and \cite{smaller_sphincs} formulae experiences significant slowdowns, taking several seconds to compute security for some parameter sets and for others the sum never reaches sufficient precision. Our implementation of (\ref{eq:fors-closed}) on the other hand is fast and stable across all tested parameter sets.
 
 \section{Generalization}
 
-While FORS is the FTS scheme standardized for \spx in \cite{fips205}, novel FTS schemes have since been proposed. Upon finding an efficient formula for FORS security in \spx, the natural response is to inquire after a general formula.
+While FORS is the FTS scheme standardized for \spx in \cite{fips205}, novel FTS schemes with better performance have since been proposed. Upon finding an efficient formula for FORS security in \spx, the natural response is to pursue a general formula.
 
 In this section we derive exactly such a formula for any FTS scheme whose forgery probability can be expressed as an exponential polynomial function in the number of exposed signatures per key. This can then be applied to derive the (claimed) security bounds in proposed FTS schemes such as PORS+FP \cite{forced_pruning} or BPORS+FP \cite{bucket_thinning}.
 
-Let $P_F(\gamma)$ be a function that returns the forgery probability of an FTS scheme $F$ after $\gamma$ signatures are released by a key. When scheme $F$ is used in \spx, the upper bound for the generic forgery probability $\sigma_F$ of a public key after releasing $q_s$ signatures is
+Let $P_F(\gamma)$ be a function that returns the upper bound forgery probability of an FTS scheme $F$ after $\gamma$ signatures are released by a key. When scheme $F$ is used in \spx, the upper bound for the generic forgery probability $\sigma_F$ of a public key after releasing $q_s$ signatures is
 
 \begin{align}
   \sigma_F
@@ -219,7 +233,7 @@ Recalling that $P_\text{select}$ is the binomial PMF:
   \sigma_F \le \mathbb E \left[ P_F(X) \right]
 \end{equation}
 
-For convenience, let $p = \frac{1}{2^h}$ and let $X \sim \mathrm{Binomial} \left( q_s, p \right)$ be a random variable.
+For convenience, let $p = \frac{1}{2^h}$ and let $X \sim \mathrm{Binomial} \left( q_s, p \right)$ be a random variable. Let $g: \mathbb N \to \mathbb R$ be some function.
 
 \begin{align}
   \mathbb E[g(X)]
@@ -231,7 +245,7 @@ For convenience, let $p = \frac{1}{2^h}$ and let $X \sim \mathrm{Binomial} \left
 Recall expectations are linear: the expectation of sums is the sum of expectations.
 
 \begin{equation}
-  \mathbb E[a(X) + b(X)] = \mathbb E[a(X)] + \mathbb E[b(X)]
+  \mathbb E[u(X) + v(X)] = \mathbb E[u(X)] + \mathbb E[v(X)]
 \end{equation}
 
 To compute $\mathbb E[g(X)]$, we break $g$ down into $M$ additive pieces $\{g_1, g_2, \ldots, g_M\}$ such that
@@ -288,7 +302,7 @@ Focus on a single term $\mathbb E[g_i(X)] = \mathbb E \left[ \sum_{j=0}^{d_i} c_
     = \sum_{j=0}^{d_i} c_{i,j} \cdot \mathbb E \left[ \binom{X}{j} \cdot z_i^X \right]
 \end{equation}
 
-We further refine our focus on computing $\mathbb E \left[ \binom{X}{j} \cdot z^X \right]$ for $j \in \mathbb N$ and $z \in \mathbb R$. Our goal will be to rearrange this definition into a form we can factor using the binomial theorem.
+We further refine our focus on computing $\mathbb E \left[ \binom{X}{j} \cdot z^X \right]$ for $j \le q_s \in \mathbb N$ and $z \in \mathbb R$. Our goal will be to rearrange this definition into a form we can factor using the binomial theorem.
 
 Expand (\ref{eq:exp-op}).
 
@@ -340,7 +354,7 @@ Finally we can reconnect this thread of work to fully evaluate $\mathbb E[g(X)]$
   }
 \end{equation}
 
-This is an exact and closed-form formula to compute $\mathbb E [g(X)]$ for $X \sim \mathrm{Binomial}(q_s, p)$ with $\sum_{i=1}^M (d_i + 1)$ terms. Contrast this with (\ref{eq:exp-op}), which requires $q_s$ terms to compute.
+This is an exact and closed-form formula to compute $\mathbb E [g(X)]$ for $X \sim \mathrm{Binomial}(q_s, p)$ with $\sum_{i=1}^M (\min(d_i, q_s) + 1)$ terms.\footnote{Note the terms where $j > q_s$ can be dropped, as $\binom{q_s}{j > q_s} = 0$} Contrast this with (\ref{eq:exp-op}), which requires $q_s$ terms to compute.
 
 \subsection{Application}
 
@@ -477,7 +491,7 @@ Substituting (\ref{eq:pors-fp}),
     &= \binom{t}{k}^{-1} \sum_{j = 0}^\ell (-1)^{\ell - j} \binom{\ell}{j} \binom{k j}{k}
 \end{align}
 
-Finally substituting back into (\ref{eq:pors-forge-succinct}), we obtain an exact formula to compute Abri and Katz's upper bound for the generic security of PORS+FP in only $(k+1)(k+2)/2 = O(k^2)$ terms, rather than the $q_s$ terms in the bound formula \cite[Eq.~(2)]{forced_pruning}, which was derived from that of \cite[Sec.~5]{sphincsplus}.
+Finally substituting back into (\ref{eq:pors-forge-succinct}), we obtain an exact formula to compute Abri and Katz's upper bound for the generic security of PORS+FP in only $(k+1)(k+2)/2 = O(k^2)$ terms, rather than the $O(q_s)$ terms in the bound formula \cite[Eq.~(2)]{forced_pruning}, which was derived from that of \cite[Sec.~5]{sphincsplus}.
 
 \begin{equation}
 \label{eq:pors-closed}

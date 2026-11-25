@@ -120,7 +120,7 @@ PARAMETER_SETS = {
   'fd_diverge_5': [14,  6, 33, 4, 256],
   'fd_diverge_6': [10, 15, 20, 4, 256],
 
-  # Performance comparison. BHK+19 and SD25 approximations converge very slowly on
+  # Performance comparison. BHK+19 and FD24 approximations converge very slowly on
   # this parameter set, requiring thousands of terms summed.
   'perf_stress': [52, 20, 16, 2**64, 128],
 }

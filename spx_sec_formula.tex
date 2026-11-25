@@ -34,7 +34,7 @@ Generic attacks on SPHINCS$^+$ are feasible if a signer reveals a sufficient num
 
 We begin with a focus on the NIST-standardized \spx instance called SLH-DSA \cite{fips205}, which uses FORS \cite{sphincsplus} as its few-time signature component.
 
-\emph{Interleaved target subset resilience} (ITSR) is the security notion governing \spx forgery security with respect to FORS key overuse. In \cite{sphincsplus} Section 5, the authors derive a closed-form formula for ITSR security of \spx assuming the message hashing function is a random keyed function. We briefly review their formula.
+\emph{Interleaved target subset resilience} (ITSR) is the security notion governing \spx forgery security with respect to FORS key overuse. In~\cite[Sec.~5]{sphincsplus}, the authors derive a closed-form formula for ITSR security of \spx assuming the message hashing function is a random keyed function. We briefly review their formula.
 
 \bigskip
 
@@ -62,7 +62,7 @@ Computing $\sigma$ precisely requires evaluating the sum (\ref{eq:sigma-naive}) 
 
 Most of the weight in this probability sum sits on the first few terms, so $\sigma$ is typically \emph{approximated} by summing only the heaviest terms until the contributions of additional terms fall below some threshold. This affords sufficient precision for many parameter sets, but does not scale when $q_s \gg 2^h$, and is slow (or sometimes infeasible) to compute when the terms decay more slowly.
 
-\cite{smaller_sphincs} (Section 5) gives an approximation of (\ref{eq:sigma-naive}) in terms of a Poisson distribution which can be more efficiently computed per term, but it is still an approximation which deviates from the true $\sigma$ when $q_s \ll 2^h$.
+\cite[Sec.~5]{smaller_sphincs} gives an approximation of (\ref{eq:sigma-naive}) in terms of a Poisson distribution which can be more efficiently computed per term, but it is still an approximation which deviates from the true $\sigma$ when $q_s \ll 2^h$.
 
 In the following section, we derive an \emph{exact} closed-form formula for $\sigma$, requiring only $O(k)$ computations.
 
@@ -477,7 +477,7 @@ Substituting (\ref{eq:pors-fp}),
     &= \binom{t}{k}^{-1} \sum_{j = 0}^\ell (-1)^{\ell - j} \binom{\ell}{j} \binom{k j}{k}
 \end{align}
 
-Finally substituting back into (\ref{eq:pors-forge-succinct}), we obtain an exact formula to compute Abri and Katz's upper bound for the generic security of PORS+FP in only $(k+1)(k+2)/2 = O(k^2)$ terms, rather than the $q_s$ terms in the bound formula (Equation 2) of \cite{forced_pruning}, which was derived from that of \cite{sphincsplus}.
+Finally substituting back into (\ref{eq:pors-forge-succinct}), we obtain an exact formula to compute Abri and Katz's upper bound for the generic security of PORS+FP in only $(k+1)(k+2)/2 = O(k^2)$ terms, rather than the $q_s$ terms in the bound formula \cite[Eq.~(2)]{forced_pruning}, which was derived from that of \cite[Sec.~5]{sphincsplus}.
 
 \begin{equation}
 \label{eq:pors-closed}

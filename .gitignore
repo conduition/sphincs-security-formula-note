@@ -27,3 +27,7 @@
 *~
 .DS_Store
 __pycache__
+
+# Lean build artifacts
+lean/.lake/
+lean/lake-manifest.json

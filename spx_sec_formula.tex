@@ -93,7 +93,7 @@ Substitute into (\ref{eq:sigma-naive}).
          &= \sum_{\gamma=1}^{q_s} \sum_{i=0}^k \binom{k}{i} (-1)^i \left( 1 - \frac{1}{2^a} \right)^{i \gamma} P_\text{select}(\gamma)
 \end{align}
 
-Since $\mathrm{DarkSide}_0 = 0$, we may extend the sum to include a $\gamma = 0$ term, which contributes nothing\footnote{Intuitively: With zero preimages exposed, an attacker cannot hit any of them.}. Then swap the sums and factor out.
+Since $\mathrm{DarkSide}_0^k = 0$ if $k \ge 1$, we may extend the sum to include a $\gamma = 0$ term, which contributes nothing.\footnote{Intuitively: With zero preimages exposed, an attacker cannot hit any of them, but there must be at least one hidden preimage.} Then swap the sums and factor out.
 
 \begin{align}
   \sigma &= \sum_{\gamma=0}^{q_s} \sum_{i=0}^k \binom{k}{i} (-1)^i \left( 1 - \frac{1}{2^a} \right)^{i \gamma} P_\text{select}(\gamma)\\
@@ -504,13 +504,40 @@ Finally substituting back into (\ref{eq:pors-forge-succinct}), we obtain an exac
   \sigma_F \le \mathbb E[P_F(X)]
 \end{equation}
 
+\section{Lean Proofs}
+
+Let $q_s, h \in \mathbb N$. Let $p = \frac{1}{2^h}$.
+
+We provide machine-checkable proofs in the Lean language for the following statements.
+
+\subsection{General Formula}
+
+Let $M \in \mathbb N$. Let $g(\gamma) := \sum_{i=1}^M f_i(\gamma) \cdot z_i^\gamma$ be an exponential polynomial, with each $f_i(\gamma) = \sum_{j=0}^{d_i} c_{i,j} \binom{\gamma}{j}$ a degree-$d_i$ polynomial over $\mathbb Q$ with binomial basis coefficients $\{c_{i, 0}, \ldots c_{i, d_i}\}$, and all $z_i \in \mathbb Q$.
+
+\begin{equation}
+  \sum_{\gamma=0}^{q_s} \binom{q_s}{\gamma} \left( 1 - p \right)^{q_s - \gamma} p^\gamma g(\gamma)
+    = \sum_{i = 1}^M \sum_{j=0}^{d_i} c_{i, j} (p z_i)^j \binom{q_s}{j} \left(1 - p + p z_i \right)^{q_s - j}
+\end{equation}
+
+\subsection{FORS Formula}
+
+Let $a, k \in \mathbb N$ with $k > 0$. Let $\mathrm{DarkSide}_\gamma = 1 - \left( 1 - \frac{1}{2^a} \right)^\gamma$.
+
+\begin{equation}
+  \sum_{\gamma=1}^{q_s} \binom{q_s}{\gamma} \left( 1 - p \right)^{q_s - \gamma} p^\gamma\ \mathrm{DarkSide}_\gamma^k =
+    \sum_{i=0}^k \binom{k}{i} (-1)^i \cdot \left(1 - p \left(1 - \left( 1 - \frac{1}{2^a} \right)^i \right) \right)^{q_s}
+\end{equation}
+
+In the Lean proofs, the FORS formula is proven as an instance of the general formula. The proof code is available at:
+
+\url{https://github.com/conduition/sphincs-security-formula-note}
+
 \section{Conclusion}
 
 We find that the binomial probability distributions inherent to the \spx signing procedure admit a common structure for FTS security analysis, which this work formalizes into concrete, computable formulae (\ref{eq:fors-closed}, \ref{eq:generalization}, \ref{eq:pors-closed}).
 
 We note that our general formula (\ref{eq:generalization}) applies to a wide range of probability curve functions, but we do not claim maximum generality: We leave open the possibility that there may exist formulae which compute the same quantity faster, or for a wider class of FTS schemes.
 
-\newpage
 \bibliography{references}
 \bibliographystyle{alpha}
 

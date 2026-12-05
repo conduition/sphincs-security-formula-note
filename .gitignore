@@ -19,9 +19,6 @@
 *.nlg
 *.nls
 
-# Compiled PDF
-/spx_sec_formula.pdf
-
 # Editor / OS cruft
 *.swp
 *~
